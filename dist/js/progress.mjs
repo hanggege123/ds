@@ -27,7 +27,7 @@ export const arsenal=[
 ];
 export const grades=['白色','绿色','蓝色','紫色','橙色'];
 export const gradeColors=['#f1f2f5','#8cef96','#7bbdff','#d299ff','#ff9a47'];
-const extras={0:['pierce','贯穿',1],6:['reach','射程',15]};
+const extras={0:['pierce','贯穿',1],1:['critical','暴击率',5],2:['multiplier','暴击倍率',25],5:['haste','攻速',10],6:['reach','射程',15],7:['casting','施法速度',15]};
 // Quality and reinforcement advance independently. A higher quality copy never erases progress.
 export function forging(m,id){
   let level=1,count=m.copies[id];
@@ -38,7 +38,7 @@ const gearValue=(id,tier,level)=>arsenal[id][4][tier]+arsenal[id][5]*(level-1);
 export const gearLine=(id,tier,level=1)=>{
   const [, ,label,key]=arsenal[id],extra=extras[id];
   return label+(['cool','dash'].includes(key)?' −':' +')+gearValue(id,tier,level)+(['life','pull'].includes(key)?'':'%')+
-    (extra?' · '+extra[1]+' +'+extra[2]+(id===6?'%':''):'');
+    (extra?' · '+extra[1]+' +'+extra[2]+(id===0?'':'%'):'');
 };
 export const items={
   fury:{name:'烈阳符',desc:'伤害提高 30%',duration:9,glyph:'烈',color:'#ffab70'},
@@ -86,7 +86,7 @@ export function wear(m,id){
   m.worn[slot]=m.worn[slot]===id?-1:id;return true;
 }
 export function bonus(m){
-  const b={reach:0,pierce:0,attack:0,life:0,guard:0,seal:0,speed:0,cool:0,dash:0,boss:0,pull:0,heal:0,roll:0};
+  const b={critical:0,multiplier:0,haste:0,casting:0,reach:0,pierce:0,attack:0,life:0,guard:0,seal:0,speed:0,cool:0,dash:0,boss:0,pull:0,heal:0,roll:0};
   branches.forEach(({nodes},i)=>nodes.slice(0,m.ranks[i]).forEach(([,,,key,v])=>b[key]+=v));
   for(const i of m.worn)if(i>=0){const [,,,key]=arsenal[i];b[key]+=gearValue(i,m.gear[i],forging(m,i).level);
     if(extras[i]){const [stat,,value]=extras[i];b[stat]+=value}

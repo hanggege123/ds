@@ -4,7 +4,9 @@ export const foes = [
   {name:'血鸦', life:18, speed:130, size:14, harm:8, xp:1, note:'飞得快，稍作停顿就可能被追上。'},
   {name:'石狮', life:106, speed:55, size:24, harm:18, xp:3, note:'缓慢而坚硬，别被逼进狮群。'},
   {name:'咒僧', life:64, speed:72, size:18, harm:12, xp:2, note:'在远处放出紫火，横向移动闪避。'},
-  {name:'魇王', life:20500, speed:82, size:41, harm:22, xp:0, note:'咒印会预判走位，见红圈及时转向，半血后加速。'}
+  {name:'魇王', life:62000, speed:82, size:41, harm:22, xp:0, note:'咒印会预判走位，见红圈及时转向，半血后加速，并轮流使用三道裂地斩、扇形横扫和陨火。'},
+  {name:'掘骨兽',life:66,speed:102,size:18,harm:11,xp:3,note:'先出现裂地红圈，再破土钻出。避开脚下裂痕，绕到利爪后方。'},
+  {name:'狱门牛将',life:12500,speed:110,size:37,harm:18,xp:0,note:'第 95 秒出现。沿矩形冲锋，近处挥刀横扫。打倒它可获额外装备。'}
 ];
 export const waves = [
   // 起始秒、每秒刷新量、四种敌人的相对权重
@@ -17,8 +19,13 @@ export const waves = [
 export const weapons=['sword','spark','flame','blade','bell','burn','mirror','iron','aegis'];
 export const relics=['ink','clock','fan','boots','jade','reach','pierce','herb','compass'];
 export const types=['纯攻击','攻防一体','纯防御'];
-export const category=k=>['iron','aegis'].includes(k)?types[2]:['bell','burn','mirror'].includes(k)?types[1]:weapons.includes(k)?types[0]:relics.includes(k)?'法器':'额外奖励';
+export const category=k=>['iron','aegis'].includes(k)?types[2]:['bell','burn','mirror'].includes(k)?types[1]:weapons.includes(k)?types[0]:relics.includes(k)?'法器':techniques.includes(k)?'心法':'额外奖励';
+export const techniques=['keen','rend','tempo','mantra'];
 export const catalog={
+  keen:{name:'洞明',color:'#ffb377',icon:'reach',detail:'暴击率提高 9 个百分点，最高 80%。'},
+  rend:{name:'裂魂',color:'#ff896b',icon:'bolt',detail:'暴击倍率提高 0.4 倍。'},
+  tempo:{name:'疾刃',color:'#7ce9d9',icon:'sword',detail:'攻击速度提高 18%，加快近战三连击、飞剑和星刃。'},
+  mantra:{name:'瞬诀',color:'#bda4ff',icon:'clock',detail:'施法速度提高 25%，缩短术法前摇，加快炎甲和觉醒连击。'},
   sword:{name:'飞剑',color:'#ffdb8d',icon:'sword',evo:'万剑归宗',detail:'锁定近敌，每阶多射一剑。',power:'每轮七剑，每剑可命中 12 个敌人，另计贯穿。'},
   spark:{name:'引雷',color:'#9ee2ff',icon:'bolt',evo:'九霄神雷',detail:'雷击在近敌间跳跃，每阶多传一人。',power:'双倍雷伤，基础连锁十人。'},
   flame:{name:'流火',color:'#ff9777',icon:'fire',evo:'焚天劫火',detail:'在敌群脚下燃起火圈，逐阶扩大。',power:'同时点燃两地，火焰持续更久。'},

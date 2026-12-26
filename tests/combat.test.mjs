@@ -94,7 +94,7 @@ test('Invulnerability, percentage reduction, flat armor, absorption and barrier 
   assert.equal(g.charge,8);assert.equal(g.barrier,0);assert.equal(g.p.hp,96);
 });
 test('Rain and cinders warn before damage. Famine removes health pickups without compensation',()=>{
-  const g=field('rain');g.time=7;g.director();assert.equal(g.risks.length,2);assert.equal(g.p.hp,100);
+  const g=field('rain');g.nextBurrow=Infinity;g.time=7;g.director();assert.equal(g.risks.length,2);assert.equal(g.p.hp,100);
   for(let i=0;i<70;i++)g.chase();
   assert.equal(g.p.hp,85);assert.equal(g.dashTime,field().dashTime);
   const c=field('cinders');for(let i=0;i<9;i++)c.hurt(c.spawn(0,0,100),200,'sword');

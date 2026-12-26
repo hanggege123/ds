@@ -38,6 +38,12 @@ export class Sound {
     if(now-(this.last[type]??-1)<(type==='xp'?.18:.07))return;
     this.last[type]=now;
     switch(type){
+      case 'cleave':this.tone(445,.12,.075,'triangle',.23);this.tone(125,.085,.09,'sine',.4);break;
+      case 'critical':this.tone(1440,.11,.047,'square',.48);this.tone(215,.18,.22,'sine',.14);break;
+      case 'heavy':this.tone(210,.32,.35,'triangle',.12);this.tone(775,.2,.064,'sawtooth',.13);break;
+      case 'rumble':case 'windup':this.tone(46,.64,.19,'triangle',2.8);break;
+      case 'blast':this.tone(129,.35,.25,'triangle',.15);this.tone(80,.32,.09,'sawtooth',.4);break;
+      case 'midBoss':case 'midDown':this.tone(108,.85,.32,'triangle',.44);this.tone(330,.87,.16,'sine',.34,.18);break;
       case 'perfect':this.tone(520,.27,.095,'sine',2);this.tone(1318,.41,.09,'sine',1,.09);break;
       case 'greatSeal':this.tone(98,.4,.32,'triangle',.35);this.tone(784,.42,.14,'sine',1.5);break;
       case 'gather':this.tone(440,.24,.095,'sine',2);this.tone(1108,.33,.07,'sine',1,.14);break;

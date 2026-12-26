@@ -5,8 +5,8 @@ import {icon} from './icons.mjs';
 const piece=i=>'<i class="gear-art gear'+i+'" aria-hidden="true"></i>';
 const name=i=>arsenal[i][0];
 const count=(g,id)=>g.bag.filter(a=>a.id===id).length;
-const origins={field:'战场掉落',boss:'魇王战利品',seal:'一阵破敌',awaken:'觉醒无双'};
-const keys={attack:'伤害',seal:'符阵伤害',boss:'对魇王伤害',guard:'减伤',life:'生命上限',speed:'移速',pull:'拾取距离',cool:'术法冷却',dash:'冲刺冷却',pierce:'贯穿',reach:'射程'};
+const origins={field:'战场掉落',mid:'牛将战利品',boss:'魇王战利品',seal:'一阵破敌',awaken:'觉醒无双'};
+const keys={critical:'暴击率',multiplier:'暴击倍率',haste:'攻速',casting:'施法速度',attack:'伤害',seal:'符阵伤害',boss:'对魇王伤害',guard:'减伤',life:'生命上限',speed:'移速',pull:'拾取距离',cool:'术法冷却',dash:'冲刺冷却',pierce:'贯穿',reach:'射程'};
 const kbd=key=>'<kbd>'+key+'</kbd>';
 const button=(act,label,style='plain',disabled=false)=>'<button data-act="'+act+'" class="'+style+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
 function dropLoss(g,id){

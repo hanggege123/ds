@@ -1,9 +1,10 @@
+import {initAction,melee,strikeRoll,encounters,eliteAttack,resolveMark,isChief} from './action.mjs';
 import {initPack,collectGear} from './inventory.mjs';
 import {initFeedback,onSlay,onSeal,onAwakeHit,onDodge} from './feedback.mjs';
 import {AWAKEN_LEVEL,ENERGY,beginAwakening,advanceAwakening} from './awakening.mjs';
 import {difficulties,rollOmens,quality} from './rules.mjs';
 import {profile,bonus,heroes,TRIAL,items,rareKeys,timedKeys,arsenal} from './progress.mjs';
-import {DURATION,BOSS_AT,DASH,STAMP,waves,foes,catalog,types,category,weapons,relics,mate,evolved} from './catalog.mjs';
+import {DURATION,BOSS_AT,DASH,STAMP,waves,foes,catalog,techniques,types,category,weapons,relics,mate,evolved} from './catalog.mjs';
 export const step = 1/60;
 const tau=Math.PI*2, sq=x=>x*x;
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -24,7 +25,7 @@ export function inside([a,b,c],p,r=0){
 export class Run {
   constructor(seed=1,m=profile(),trialId=null) {
     this.trial=trialId!==null;
-    initFeedback(this,m,seed);initPack(this,m);
+    initFeedback(this,m,seed);initPack(this,m);initAction(this,seed);
     this.difficulty=difficulties[m.difficulty]||difficulties[1];
     this.omens=rollOmens(seed,this.difficulty.count);
     this.mods=new Set(this.omens.map(o=>o.key));
@@ -60,18 +61,27 @@ export class Run {
   get combatRank(){return Math.min(27,this.level<=8?this.level:8+Math.floor((this.level-8)/3))}
   get power(){return (1+.003*(this.level-1)+.2*(this.skills.ink||0)+.08*(this.skills.boost||0))*
     (1+.01*this.stats.attack+.04*this.rare.blood)*(this.active('fury')?1.30:1)*(this.active('fever')?1.20:1)}
+  get chief(){return this.boss?.hp>0?this.boss:this.mid?.hp>0?this.mid:null}
+  get baseDamage(){return [21,18,26][this.heroIndex]+this.combatRank*2}
+  get critChance(){return Math.min(.8,([12,18,8][this.heroIndex]+this.stats.critical+9*(this.skills.keen||0))*.01)}
+  get critPower(){return [1.8,1.65,2.05][this.heroIndex]+.01*this.stats.multiplier+.4*(this.skills.rend||0)}
+  get moveSpeed(){return this.hero.speed*(1+.1*(this.skills.boots||0)+this.stats.speed*.01)}
+  get attackSpeed(){return [1,1.12,.93][this.heroIndex]+.18*(this.skills.tempo||0)+.01*this.stats.haste}
+  get castSpeed(){return 1+.25*(this.skills.mantra||0)+.01*this.stats.casting}
+  get cdFactor(){return (1-.1*(this.skills.clock||0))*(1-.01*this.stats.cool)*(this.active('rush')?.75:1)}
   get dashTime(){return DASH*(1-.1*(this.skills.boots||0))*(this.hero.art===6?.8:1)*(1-.01*this.stats.dash-.04*this.rare.wing)}
   emit(type,data={}){this.events.push({type,...data})}
   spawn(type,a=this.random()*tau,d=730+this.random()*90){
-    const f=foes[type],boss=type===4;
+    const f=foes[type],boss=type===4||type===6;
     const hp=Math.round(f.life*this.difficulty.life*(!boss&&this.mods.has('iron')?1.2:1)*(boss?1:1.3*(1+this.time*.0115)));
-    const e={...offset(this.p,a,d),id:++this.id,type,hp,max:hp,r:f.size,dir:1,
+    const e={...offset(this.p,a,d),id:++this.id,chief:boss,type,hp,max:hp,r:f.size,dir:1,
       speed:f.speed*this.difficulty.speed*(this.mods.has('fast')?1.12:1)*(boss?1:(.92+this.random()*.16)*(1+this.time*.00285)),
       cast:boss?1.6:1+this.random()*2, flash:0, pushX:0,pushY:0, lastBlade:-1};
-    this.enemies.push(e); if(boss)this.boss=e;
+    this.enemies.push(e); if(type===4)this.boss=e;else if(type===6)this.mid=e;
     return e;
   }
   director(){
+    encounters(this,BOSS_AT);
     if(this.mods.has('rain')&&this.time>=this.nextRain){
       this.nextRain+=7;
       const p=this.p;
@@ -115,23 +125,28 @@ export class Run {
   hurt(e,amount,source){
     if(e.hp<=0)return;
     const ward=e.ward&&source!=='seal'?.28:1;
-    const sealMult=(e.type===4?5:2)*(1+this.stats.seal*.01+(this.hero.art===0?.15:0));
-    const n=Math.round(amount*this.power*ward*(source==='seal'?sealMult:1)*(e.type===4?1+this.stats.boss*.01:1));
+    const sealMult=(e.chief?5:2)*(1+this.stats.seal*.01+(this.hero.art===0?.15:0));
+    const crit=strikeRoll(this);
+    const n=Math.round(amount*this.power*ward*(crit?this.critPower:1)*(source==='seal'?sealMult:1)*(e.chief?1+this.stats.boss*.01:1));
     const effective=Math.min(e.hp,n);
-    e.hp-=n;e.flash=.085;this.emit('hit',{x:e.x,y:e.y-e.r,n,source,hot:this.active('fever')});
+    this.damageTotal+=effective;this.topHit=Math.max(this.topHit,n);if(crit)this.crits++;
+    e.hp-=n;e.flash=.085;this.emit('hit',{x:e.x,y:e.y,height:e.chief?94:38,n,source,crit,hot:this.active('fever')});
     if(source==='awaken')onAwakeHit(this,effective,e.hp<=0);
     if(e.hp>0)return;
-    if(e.type!==4&&this.level>=AWAKEN_LEVEL&&this.energy<ENERGY){
+    if(!e.chief&&this.level>=AWAKEN_LEVEL&&this.energy<ENERGY){
       this.energy++;
       if(this.energy===ENERGY)this.emit('charged');
     }
     this.kills++;onSlay(this);if(source==='seal')this.sealKills++;
-    this.emit('kill',{x:e.x,y:e.y,big:e.type===4});
+    this.emit('kill',{x:e.x,y:e.y,big:e.chief});
     if(this.mods.has('cinders')&&this.kills%9===0&&e.type!==4)
       this.risks.push({...pos(e),r:61,ttl:1.05,harm:12});
     if(e.type===4)collectGear(this,this.rollGear(Math.max(1,this.difficulty.count)),'boss');
-    else this.drop(e);
-    if(e.type!==4&&this.level<99)this.orbs.push({...pos(e),xp:foes[e.type].xp,pull:source==='seal'});
+    else if(e.type===6){
+      this.midResult='defeated';this.emit('midDown');
+      collectGear(this,this.rollGear(Math.max(1,this.difficulty.count)),'mid');
+    }else this.drop(e);
+    if(!e.chief&&this.level<99)this.orbs.push({...pos(e),xp:foes[e.type].xp,pull:source==='seal'});
   }
   // An independent RNG keeps the spawn sequence stable when loot is retuned.
   lootRoll(){this.dropSeed=(Math.imul(1664525,this.dropSeed)+1013904223)>>>0;return this.dropSeed/4294967296}
@@ -219,7 +234,7 @@ export class Run {
       for(const e of this.enemies){
         if(e.hp<=0||!near(e,p,138+e.r))continue;
         const d=dist(e,p)||1;
-        if(e.type!==4){e.pushX=(e.x-p.x)/d*650;e.pushY=(e.y-p.y)/d*650}
+        if(!e.chief){e.pushX=(e.x-p.x)/d*650;e.pushY=(e.y-p.y)/d*650}
         this.hurt(e,34+this.combatRank*4,'counter');
       }
       this.emit('bell',{...pos(p),r:138});
@@ -268,7 +283,7 @@ export class Run {
         const path=[pos(p)],used=new Set();
         let t=this.boss?.hp>0&&near(this.boss,p,550)?this.boss:this.target(p,360);
         for(let i=0;t&&i<4;i++){
-          used.add(t);path.push(pos(t));this.hurt(t,(32+this.combatRank*3)*(t.type===4?4:1),'dash');
+          used.add(t);path.push(pos(t));this.hurt(t,(32+this.combatRank*3)*(t.chief?4:1),'dash');
           t=this.target(t,198*this.radius,used);
         }
         if(path.length>1)this.emit('lightning',{path});
@@ -276,7 +291,7 @@ export class Run {
     }
     p.moving=!!m||p.dash>0;
     if(!p.moving)return;
-    const ds=step*(p.dash>0?780:this.hero.speed*(1+.1*(this.skills.boots||0)+this.stats.speed*.01));
+    const ds=step*(p.dash>0?780:this.moveSpeed);
     p.dash=Math.max(0,p.dash-step);
     p.x+=p.vx*ds;p.y+=p.vy*ds;this.walk+=ds;
     if(this.walk>=STAMP){
@@ -291,43 +306,25 @@ export class Run {
       if(e.hp<=0)continue;
       e.flash-=step;
       let d=dist(e,p)||.001;
-      if(d>1030&&e.type!==4){
+      if(d>1030&&!e.chief){
         Object.assign(e,offset(p,this.random()*tau,745));d=745;
       }
       const dx=(p.x-e.x)/d,dy=(p.y-e.y)/d;
       if(Math.abs(dx)>.025)e.dir=dx>0?1:-1;
-      let v=e.speed;
+      let v=eliteAttack(this,e,d,step);
+      if(e.rising>0)e.rising-=step;
+      if(e.hold>0){v=0;e.hold-=step}
       if(e.type===3){
         if(d<265)v=d<165?-35:0;
         e.cast-=step;
         if(d<390&&e.cast<=0){
           e.cast=3.4;
           const a=Math.atan2(p.y+85*p.vy*Number(p.moving)-e.y,p.x+85*p.vx*Number(p.moving)-e.x);
+          this.emit('hex',{...pos(e),a});
           for(const angle of this.mods.has('barrage')?[a-.27,a,a+.27]:[a]){
             this.bolts.push({...pos(e),dx:Math.cos(angle)*147,dy:Math.sin(angle)*147,ttl:3.6,red:false});
           }
         }
-      }
-      if(e.type===4){
-        if(!this.fury&&e.hp<=e.max/2){this.fury=true;this.emit('fury')}
-        if(this.fury)v*=1.42;
-        e.cast-=step;
-        if(e.cast<=0){
-          e.cast=this.fury?2.4:3.2;
-          this.risks.push({...pos(p),r:86,ttl:1.22});
-          if(p.moving){
-            // The second mark predicts travel. Changing direction or dashing beats it.
-            this.risks.push({...offset(p,Math.atan2(p.vy,p.vx),174),r:82,ttl:.96});
-          }else if(this.fury){
-            this.risks.push({...offset(p,Math.atan2(p.vy,p.vx),160),r:74,ttl:1.22});
-          }
-          const angle=Math.atan2(dy,dx),n=this.fury?15:10;
-          for(let j=0;j<n;j++){
-            const a=angle+tau*j/n;
-            this.bolts.push({...pos(e),dx:Math.cos(a)*152,dy:Math.sin(a)*152,ttl:3.8,red:true});
-          }
-        }
-        if(d>485)v*=2.8;
       }
       e.x+=(dx*v+e.pushX)*step;e.y+=(dy*v+e.pushY)*step;
       e.pushX*=.86;e.pushY*=.86;
@@ -339,14 +336,17 @@ export class Run {
           if(!near(z,e,separation))continue;
           const len=dist(e,z)||1, k=(separation-len)*.19/len;
           const sx=(e.x-z.x)*k,sy=(e.y-z.y)*k;
-          if(e.type!==4){e.x+=sx;e.y+=sy}
-          if(z.type!==4){z.x-=sx;z.y-=sy}
+          if(!e.chief){e.x+=sx;e.y+=sy}
+          if(!z.chief){z.x-=sx;z.y-=sy}
         }
       }
       const key=u+','+w;
       if(!grid.has(key))grid.set(key,[]);
       grid.get(key).push(e);
-      if(near(p,e,e.r+10))this.damage(foes[e.type].harm);
+      if(!(e.hold>0)&&near(p,e,e.r+10)){
+        if(p.shield<=0&&!this.active('ward'))this.emit('clash',{...pos(e),a:Math.atan2(dy,dx)});
+        this.damage(foes[e.type].harm);
+      }
     }
     this.bolts=this.bolts.filter(b=>{
       b.ttl-=step;b.x+=b.dx*step;b.y+=b.dy*step;
@@ -357,9 +357,9 @@ export class Run {
     const risks=this.risks;
     this.risks=[];
     for(const r of risks){
-      r.total??=r.ttl;r.ttl-=step;if(r.ttl>0){this.risks.push(r);continue}
-      if(near(p,r,r.r+5)){onDodge(this);this.damage(r.harm||24)}
-      this.emit('blast',r);
+      if(r.owner?.hp<=0)continue;
+      r.total??=r.ttl;r.ttl-=step;if(r.ttl>1e-8){this.risks.push(r);continue}
+      if(resolveMark(this,r)){onDodge(this);this.damage(r.harm||24)}
     }
   }
   target(from,range,exclude){
@@ -376,27 +376,27 @@ export class Run {
       hit:new Set(),left:targets+this.pierce});
   }
   attack(){
-    const p=this.p,s=this.skills,R=this.radius,cd=(1-.1*(s.clock||0))*(1-.01*this.stats.cool)*(this.active('rush')?.75:1);
+    const p=this.p,s=this.skills,R=this.radius,cd=this.cdFactor;
     for(const k of weapons){
       const lv=s[k];if(!lv)continue;
       const evo=evolved(s,k);
       if(k==='iron'||k==='aegis'||k==='mirror')continue;
       if(k==='burn'){
         if(!(this.timer.burn>this.time)){
-          this.timer.burn=this.time+(evo?.2:.4)*cd;
+          this.timer.burn=this.time+(evo?.2:.4)*cd/this.castSpeed;
           const r=this.burnRadius;
           for(const e of this.enemies)if(near(p,e,r+e.r))this.hurt(e,6+lv*5,k);
         }
         continue;
       }
       if(k==='blade'){
-        this.blades=[];
+        this.blades=[];this.bladeAngle+=step*this.attackSpeed/cd;
         for(let j=0;j<(evo?2:1);j++){
           for(let i=0;i<lv;i++){
-            const a=this.time*(j?-3.2:4.1)/cd+tau*i/lv,blade=offset(p,a,(j?114:70)*R);
+            const a=this.bladeAngle*(j?-3.2:4.1)+tau*i/lv,blade=offset(p,a,(j?114:70)*R);
             this.blades.push({...blade,a});
             for(const e of this.enemies){
-              if(this.time-e.lastBlade>.24*cd&&near(e,blade,e.r+20*R)){
+              if(this.time-e.lastBlade>.24*cd/this.attackSpeed&&near(e,blade,e.r+20*R)){
                 e.lastBlade=this.time;this.hurt(e,14+lv*4,k);
               }
             }
@@ -404,12 +404,14 @@ export class Run {
         }
         continue;
       }
-      this.timer[k]=(this.timer[k]||0)-step;
-      if(this.timer[k]>0)continue;
+      // Spells release immediately on first acquisition. Later repeats have
+      // separate cooldown and wind-up stages. Motion never interrupts a cast.
+      if(this.timer[k]>0){this.timer[k]-=step;if(this.timer[k]>0)continue}
+      if(this.winds[k]>0){this.winds[k]-=step*this.castSpeed;if(this.winds[k]>0)continue}
       let t=this.target(p,k==='bell'?155*R*(evo?1.42:1):this.range);
       if(!t)continue;
       if(k==='sword'){
-        this.timer[k]=(.535-.02*lv)*cd;
+        this.timer[k]=(.535-.02*lv)*cd/this.attackSpeed;
         const n=evo?7:lv;
         for(let i=0;i<n;i++){
           const a=Math.atan2(t.y-p.y,t.x-p.x)+(i-(n-1)/2)*.147;
@@ -417,24 +419,24 @@ export class Run {
         }
         this.emit('sword');
       } else if(k==='spark'){
-        this.timer[k]=1.72*cd;const path=[pos(p)],used=new Set();
+        this.timer[k]=1.08*cd;this.winds[k]=.64;const path=[pos(p)],used=new Set();
         for(let i=0;i<(evo?10:lv+2)+this.pierce&&t;i++){
           used.add(t);path.push(pos(t));this.hurt(t,(22+lv*11)*(evo?2:1),k);
           t=this.target(t,178*R*(1+this.reach/100),used);
         }
         this.emit('lightning',{path});
       } else if(k==='flame'){
-        this.timer[k]=2.35*cd;
+        this.timer[k]=1.5*cd;this.winds[k]=.85;
         for(let i=0;i<(evo?2:1);i++){
           this.pools.push({...pos(t),r:(66+lv*13)*R,ttl:evo?3:1.95,next:0,power:7+lv*4});
           t=this.target(p,this.range,new Set([t]))||t;
         }
         this.emit('fire');
       } else if(k==='bell'){
-        this.timer[k]=(2.85-.22*lv)*cd;const r=155*R*(evo?1.42:1);
+        this.timer[k]=(2.13-.22*lv)*cd;this.winds[k]=.72;const r=155*R*(evo?1.42:1);
         for(const e of this.enemies)if(near(e,p,r+e.r)){
           const d=dist(e,p)||1;
-          if(e.type!==4){e.pushX=(e.x-p.x)/d*510;e.pushY=(e.y-p.y)/d*510}
+          if(!e.chief){e.pushX=(e.x-p.x)/d*510;e.pushY=(e.y-p.y)/d*510}
           this.hurt(e,(16+16*lv)*(evo?2:1),k);
         }
         this.emit('bell',{...pos(p),r});
@@ -499,6 +501,11 @@ export class Run {
       draw(pool.filter(k=>s[k]));
       if(this.choices.length<2)draw(pool.filter(k=>!s[k]&&s[mate(k)]));
     }
+    if(this.level>=4&&this.choices.length<3){
+      const available=techniques.filter(k=>(s[k]||0)<4);
+      pool.push(...available);
+      if(available.length&&(this.level===4||this.level===7||this.level%6===5))draw(available);
+    }
     for(const k of ['boost','heal','pull'])if(pool.length+this.choices.length<3)pool.push(k);
     while(this.choices.length<3)this.choices.push(pool.splice(Math.floor(this.random()*pool.length),1)[0]);
     const i=Math.floor(this.random()*3);[this.choices[0],this.choices[i]]=[this.choices[i],this.choices[0]];
@@ -530,7 +537,7 @@ export class Run {
     if(this.chain&&this.time>=this.chainEnd)this.chain=0;
     this.director();this.move(input);this.defend();
     if(input.awaken)beginAwakening(this);
-    advanceAwakening(this);this.attack();this.chase();
+    advanceAwakening(this);melee(this);this.attack();this.chase();
     this.enemies=this.enemies.filter(e=>e.hp>0);
     if(this.p.hp<=0){this.mode='lost';this.reason='灵脉耗尽'}
     else if(this.boss&&this.boss.hp<=0){this.mode='won';this.reason='魇王已封印'}

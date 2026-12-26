@@ -5,8 +5,8 @@ import {awakenings,AWAKEN_LEVEL,ENERGY} from './awakening.mjs';
 import {forging,profile,heroes,branches,items,rareKeys,timedKeys,arsenal,grades,gradeColors,points,learn,wear,settle,unlocked,TRIAL} from './progress.mjs';
 import {lobbyContent} from './lobby.mjs';
 import {Run,step} from './sim.mjs';
-import {category,catalog,foes,weapons,relics,evolved,mate,clock,DURATION,BOSS_AT} from './catalog.mjs';
-import {View,ready,portrait} from './view.mjs';
+import {category,catalog,foes,techniques,weapons,relics,evolved,mate,clock,DURATION,BOSS_AT} from './catalog.mjs';
+import {View,ready,portrait,battleArt} from './view.mjs';
 import {Sound} from './audio.mjs';
 import {icon} from './icons.mjs';
 
@@ -46,6 +46,7 @@ ready.then(()=>{
   const style=document.createElement('style');
   style.textContent=heroes.map(h=>'.actor'+h.art+',#portrait.actor'+h.art+'{background-image:url("'+portrait(h.art)+'")}').join('');
   style.textContent+=arsenal.map((_,i)=>'.gear'+i+'{background-image:url("'+portrait(8+i)+'")}').join('');
+  style.textContent+=foes.map((_,i)=>'.monster.foe'+i+'{background:url("'+battleArt(i)+'") center/contain no-repeat}').join('');
   document.head.appendChild(style);
 }).catch(()=>{});
 function hall(tab=0,msg='',refund=false){
@@ -113,8 +114,11 @@ const closeButton='<button class="close round" title="关闭" aria-label="关闭
 const row=(img,h,desc)=>'<div class="row">'+img+'<div><h3>'+h+'</h3><p>'+desc+'</p></div></div>';
 function guide(){
   dialog('guide',closeButton+'<h2 id="heading">巡夜指南</h2><div class="rows">'+
-    row(icon('clock'),'守住长街','第四分钟魇王现身，最后一分钟内击败它。小怪生命较上版提高 30%，刷新加倍，难度越高怪潮越密、生命越高。')+
+    row(icon('clock'),'守住长街','1 分 35 秒狱门牛将冲入街道，击败可得额外装备。第 4 分钟魇王登场，牛将若尚未被击败将撤退。破晓前击败魇王即可通关。')+
     row(icon('wind'),'走位与冲刺','用 WASD、方向键或拖动屏幕移动。按空格或点右下角冲刺，可短暂穿过敌群。按 Esc 暂停。')+
+    row(icon('sword'),'近身三连击','进入近战距离自动挥击，第三击造成 185% 伤害并击退小怪。金色大字代表暴击。按 Esc 查看战斗属性。')+
+    row(icon('fire'),'地面预警','红圈表示砸地或破土，长条表示冲锋和裂地斩，扇形表示横扫。红色填满时以脚下青点判定，冲刺可闪避。提前击杀正在蓄力的敌人可打断近身招式。')+
+    row(icon('clock'),'攻速、施法与冷却','疾刃加快近战、飞剑和星刃。瞬诀缩短引雷、流火、震铃的施法前摇，加快炎甲与觉醒连击。寸晷缩短术法冷却。四种心法均不占术法或法器栏。')+
     row(icon('seal'),'三符成阵','沿途自动落符，第三符引爆阵内与边线的敌人。转弯扩大覆盖，借符阵破除金圈伏兵的护甲。')+
     row(icon('sword'),'术法进阶','各角色自带一门自动术法。拾取青色灵晶升级，绿色十字回血。8 级后每 3 级选卡一次，直到 59 级或魇王现身。数字键 1 / 2 / 3 或点击选择。最多携带三门术法和三件法器。')+
     row(icon('bolt'),'觉醒技','本局升至 60 级解锁。此后每击杀一只小怪蓄能 1 点，满 '+ENERGY+' 点按 Q 或点觉醒按钮。释放后可重新蓄能。')+
@@ -141,7 +145,7 @@ function codex(monsters=false){
     awakenings.map((a,i)=>'<section class="page-art">'+illustration(i,heroes[i].name+'　·　'+heroes[i].role)+'<p>'+a.detail+'</p></section>').join(''):loot?[...timedKeys,...rareKeys].map(k=>{
     const x=items[k];
     return row('<span class="loot-mark" style="color:'+x.color+'">'+x.glyph+'</span>',x.name,x.desc+(x.duration?'，持续 '+x.duration+' 秒。':'，上限 3 层。'));
-  }).join('')+row(icon('case'),'装备光柱','白、绿、蓝、紫、橙五种品质。简单最高绿，普通最高蓝，困难最高紫，地狱最高橙。魇王必掉一件本难度范围内的装备。'):monsters?foes.map((f,i)=>row('<i class="monster" style="background-position:'+((i+1)%3)*50+'% '+Math.floor((i+1)/3)*100+'%"></i>',f.name,f.note)).join(''):
+  }).join('')+row(icon('case'),'装备光柱','白、绿、蓝、紫、橙五种品质。简单最高绿，普通最高蓝，困难最高紫，地狱最高橙。魇王必掉一件本难度范围内的装备。'):monsters?foes.map((f,i)=>row('<i class="monster foe'+i+'"></i>',f.name,f.note)).join(''):
     weapons.map((k,i)=>{
       const s=catalog[k],r=catalog[relics[i]];
       return row('<span style="color:'+s.color+';font-size:29px">'+icon(s.icon)+'</span>',s.name+' ＋ '+r.name+'　·　'+s.evo+' <small class="tag">'+category(k)+'</small>',
@@ -169,6 +173,17 @@ let lastOmens='';
 function omenList(g){
   if(!g.omens.length)return '';
   return '<div class="omens">'+g.omens.map(o=>'<div class="omen"><span>'+icon(o.icon)+'</span><b>'+o.name+'</b><div><p>'+o.risk+'</p></div></div>').join('')+'</div>';
+}
+function actionStats(g){
+  const rows=[['近战伤害',Math.round(g.baseDamage*g.power)],['伤害倍率','×'+g.power.toFixed(2)],
+    ['暴击率',Math.round(g.critChance*100)+'%'],['暴击倍率',g.critPower.toFixed(2)+' 倍'],
+    ['移动速度',Math.round(g.moveSpeed)],['攻速',Math.round(g.attackSpeed*100)+'%'],
+    ['施法速度',Math.round(g.castSpeed*100)+'%'],['冷却缩减',Math.round((1-g.cdFactor)*100)+'%']];
+  return '<div class="action-stats">'+rows.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>';
+}
+function actionReport(g){
+  return '<div class="action-report"><span>有效伤害 <b>'+g.damageTotal.toLocaleString('zh-CN')+'</b></span><span>暴击 <b>'+g.crits+'</b> 次</span><span>单次最高 <b>'+g.topHit.toLocaleString('zh-CN')+'</b></span>'+
+    (g.midResult==='defeated'?'<span>狱门牛将 <b>已斩杀</b></span>':g.midResult==='escaped'?'<span>牛将已撤退</span>':'')+'</div>';
 }
 function attributes(g){
   const stats=['贯穿 +'+g.pierce,'射程 '+g.range+(g.reach?' (+'+g.reach+'%)':''),'防御 '+g.armor,'减伤 '+g.mitigation+'%'];
@@ -270,15 +285,26 @@ function updateHud(){
     else $('#found').hidden=true;
   }
   praise.update(g);
-  if(g.boss){
-    $('#boss').hidden=false;$('#boss i').style.transform='scaleX('+Math.max(0,g.boss.hp/g.boss.max)+')';
-    write('#boss b',g.fury?'魇 王 · 狂 暴':'魇 王');
+  const chief=g.chief;
+  $('#boss').hidden=!chief;
+  if(chief){
+    $('#boss i').style.transform='scaleX('+Math.max(0,chief.hp/chief.max)+')';
+    write('#boss b',(chief.type===6?'狱门牛将':g.fury?'魇王 · 狂暴':'魇王')+'　'+Math.ceil(100*chief.hp/chief.max)+'%');
+    $('#boss').classList.toggle('furious',g.fury);
   }
+  const incoming=g.risks.filter(m=>m.owner?.chief||m.kind==='burrow'||m.kind==='meteor').sort((a,b)=>a.ttl-b.ttl)[0];
+  $('#warning').hidden=!incoming;
+  if(incoming)write('#warning',({rush:'冲锋',glaive:'横扫',reap:'斩魂',rift:'裂地斩',burrow:'破土',meteor:'陨火'}[incoming.kind]||'危险')+'  '+incoming.ttl.toFixed(1)+' 秒');
+  const next=g.swings%3+1;
+  write('#combo b',next===3?'重击就绪':'近战连击');
+  $('#combo').classList.toggle('heavy',next===3);
+  $('#combo').style.setProperty('--meter',Math.min(1,Math.max(0,1-(g.nextSwing-g.time)*g.attackSpeed/(g.swings%3?.63:.86))));
+  for(const [i,node] of [...$('#combo div').children].entries())node.classList.toggle('lit',next>i);
   $('#dash').style.setProperty('--progress',((1-p.cool/g.dashTime)*100)+'%');
   $('#dash').classList.toggle('busy',p.cool>0);
   write('#dash span',p.cool>0?p.cool.toFixed(1):'');
   if(g.time>toastEnd)$('#message').hidden=true;
-  const hint=g.time<5?'WASD / 方向键或拖动移动　·　'+catalog[g.hero.weapon].name+'自动攻击':g.time<10?'转弯布下三张灵符，自动结阵斩鬼':g.time<16?'金圈伏兵怕符阵　·　空格或点右下角冲刺':g.time<22?'10 连斩聚灵　·　首次 30 连斩多一次换牌':g.time<30?'靠近光柱暂停选装 · B 打开包裹':g.time>230&&g.time<BOSS_AT?'魇王将至　·　可保留觉醒技迎战':'';
+  const hint=g.time<5?'WASD / 方向键或拖动移动　·　'+catalog[g.hero.weapon].name+'自动攻击':g.time<10?'红框填满前离开范围　·　空格冲刺':g.time<16?'转弯布下三张灵符　·　结阵破除金圈护甲':g.time<22?'10 连斩聚灵　·　首次 30 连斩多一次换牌':g.time<30?'靠近光柱暂停选装 · B 打开包裹':g.time>230&&g.time<BOSS_AT?'魇王将至　·　可保留觉醒技迎战':'';
   $('#brief').hidden=!hint;write('#brief',hint);
 }
 let bagBack='play';
@@ -333,8 +359,8 @@ function showChoice(){
   for(const [i,k] of g.choices.entries()){
     const v=catalog[k],rank=(s[k]||0)+1,w=weapons.includes(k)?k:mate(k),m=mate(k);
     const evo=w&&!evolved(s,w)&&evolved({...s,[k]:rank},w);
-    const info=w?category(k)+' · '+(rank>1?rank+' 阶':'新习'):'额外奖励';
-    let hint='立即生效';
+    const info=w?category(k)+' · '+(rank>1?rank+' 阶':'新习'):techniques.includes(k)?'心法 · '+rank+' 阶':'额外奖励';
+    let hint=techniques.includes(k)?'立即生效 · 不占栏位':'立即生效';
     if(w){
       const otherList=weapons.includes(m)?weapons:relics;
       const full=!s[m]&&otherList.filter(q=>s[q]).length>=3;
@@ -355,7 +381,7 @@ function numbers(){
   return '<div class="ending">'+[['巡夜时长',clock(game.time)],['斩鬼',game.kills],['结阵',game.seals],['阵杀',game.sealKills]].map(([l,n])=>'<span>'+l+'<strong>'+n+'</strong></span>').join('')+'</div>';
 }
 function buildText(){
-  const s=game.skills;return [...weapons,...relics].filter(k=>s[k]).map(k=>evolved(s,k)?catalog[k].evo:catalog[k].name+' '+s[k]+'阶').join('　');
+  const s=game.skills;return [...weapons,...relics,...techniques].filter(k=>s[k]).map(k=>evolved(s,k)?catalog[k].evo:catalog[k].name+' '+s[k]+'阶').join('　');
 }
 function finish(){
   const g=game,won=g.mode==='won',retreat=g.mode==='retreat',id=heroes.indexOf(g.hero);
@@ -370,7 +396,7 @@ function finish(){
   if(rewards?.unlocks.length)report+='<br>新角色解锁　'+rewards.unlocks.join('、');
   if(rewards?.records.length)sound.hit('record');
   const heading=g.trial?'试用结束':won?'长街复明':retreat?'收队归司':'巡夜未竟';
-  dialog('end','<p class="kicker">'+g.hero.name+'　·　'+g.reason+'</p><h2 id="heading">'+heading+'</h2>'+numbers()+honors(g,rewards?.records)+
+  dialog('end','<p class="kicker">'+g.hero.name+'　·　'+g.reason+'</p><h2 id="heading">'+heading+'</h2>'+numbers()+actionReport(g)+honors(g,rewards?.records)+
     '<p class="omens-end">'+'Lv.'+g.level+'　·　觉醒 '+g.casts+' 次　·　'+g.difficulty.name+'　·　'+(g.omens.map(o=>o.name).join(' / ')||'无词条')+'</p>'+
     '<p class="summary">'+buildText()+'</p>'+lootSummary()+'<p class="reward">'+report+'</p>'+(g.trial?'':nextGoal(memory))+
     '<div class="actions"><button id="again" class="brush">'+(g.trial?'再试一次':'再巡一夜')+'</button><button id="prepare" class="plain">整备与选角</button><button id="back" class="plain">返回主界面</button></div>');
@@ -380,7 +406,7 @@ function finish(){
 function pause(){
   if(page==='pause'){closeDialog();return}
   if(page!=='play')return;
-  dialog('pause','<p class="kicker">'+game.hero.name+'　·　'+game.hero.gift+'　·　'+game.difficulty.name+(game.trial?'　试用':'')+'</p><h2 id="heading">巡夜暂停</h2>'+numbers()+honors(game,[],memory.best)+attributes(game)+omenList(game)+lootSummary()+'<p class="summary">'+buildText()+'</p><p>'+awakenings[game.heroIndex].name+'　·　'+(game.level<AWAKEN_LEVEL?'60 级解锁':game.energy+' / '+ENERGY+'　按 Q 释放')+'</p>'+
+  dialog('pause','<p class="kicker">'+game.hero.name+'　·　'+game.hero.gift+'　·　'+game.difficulty.name+(game.trial?'　试用':'')+'</p><h2 id="heading">巡夜暂停</h2>'+numbers()+actionStats(game)+actionReport(game)+honors(game,[],memory.best)+attributes(game)+omenList(game)+lootSummary()+'<p class="summary">'+buildText()+'</p><p>'+awakenings[game.heroIndex].name+'　·　'+(game.level<AWAKEN_LEVEL?'60 级解锁':game.energy+' / '+ENERGY+'　按 Q 释放')+'</p>'+
     '<div class="actions"><button id="resume" class="brush">继续巡夜</button><button id="checkBag" class="plain">随身包裹　'+game.pack.length+'/'+PACK_SIZE+'</button><button id="exit" class="plain">提前收队</button></div>');
   card.classList.add('report-card');
   $('#checkBag').onclick=()=>showBag();
@@ -468,11 +494,18 @@ function awakenNotice(){
 function loop(now){
   if(!game)return;
   if(page==='play'){
-    const dt=Math.min(.1,Math.max(0,(now-prev)/1000));acc+=dt;
+    // Catch up on slow frames without skipping an entire enemy wind-up after a stall.
+    const dt=Math.min(.2,Math.max(0,(now-prev)/1000));
+    if(!view.lowMotion&&view.stop>0){
+      const stopped=Math.min(view.stop,dt);view.stop-=stopped;acc+=dt-stopped;
+    }else acc+=dt;
     while(acc>=step&&game.mode==='play'&&!game.pendingGear.length){game.tick(input());acc-=step}
     let unlock=false;
     for(const e of game.events){
-      view.effect(e);sound.hit(e.type);praise.effect(e,game);
+      view.effect(e);sound.hit(e.crit?'critical':e.heavy?'heavy':e.type);praise.effect(e,game);
+      if(e.type==='midBoss')banner('狱门牛将 · 破阵而来',2);
+      if(e.type==='midDown')banner('牛将伏诛 · 额外战利品',1.8);
+      if(e.type==='rumble'&&game.time<7)banner('脚下裂开 · 躲开红圈',1.2);
       if(e.type==='unlock')unlock=true;
       if(e.type==='charged')banner('觉醒技就绪　·　按 Q 释放');
       if(e.type==='awaken'){
@@ -487,7 +520,7 @@ function loop(now){
       if(e.type==='heal')banner('气血恢复',1);
       if(e.type==='ambush'&&game.time<12)banner('伏兵现身 · 走位结阵',1.6);
     }
-    game.events.length=0;sound.music(game.time,!!game.boss);view.frame(game,dt);
+    game.events.length=0;sound.music(game.time,!!game.chief);view.frame(game,dt);
     if(now-lastHud>40||game.mode!=='play'){updateHud();lastHud=now}
     if(game.pendingGear.length){
       showPickup(()=>{

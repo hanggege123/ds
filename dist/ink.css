@@ -564,3 +564,35 @@ button.pack-cell:hover,button.pack-cell[aria-pressed=true]{border-color:var(--ti
   .satchel-head span{letter-spacing:0;line-height:1.6}
   .satchel-head{gap:6px}
 }
+
+/* The numbers below are live combat values, including gear, perks and timed buffs. */
+.action-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#99856536;border:1px solid #99856554;margin-top:13px}
+.action-stats div{padding:8px 4px;font-size:14px;color:#c8dbd8;background:#111b20}
+.action-stats b{display:block;font:700 20px var(--serif);color:var(--gold);margin-top:3px}
+.action-report{display:flex;align-items:center;justify-content:center;gap:5px 19px;flex-wrap:wrap;margin:12px auto 0;font-size:14px;color:#ded7c7}
+.action-report b{color:#ffcc86}
+#boss{width:min(34vw,410px);height:45px;text-shadow:0 2px 3px black,0 0 8px black;letter-spacing:.12em}
+#boss .gauge{height:13px;margin:auto 5px;margin-top:5px;box-shadow:0 0 0 2px #0b0c0fe0,0 0 15px #c81c1777}
+#boss i{background:linear-gradient(#ffc08e,#ce361d 55%,#a51415)}
+#boss.furious b{color:#ffae92}
+#boss.furious i{background:linear-gradient(#ffd4a0,#fa2742 42%,#bf0918)}
+#boss .gauge:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 98%,#1b0b0bba 98%) 0 0/10% 100%}
+#timebox,#bars,#kills{filter:drop-shadow(0 2px 5px #000)}
+#timebox{background:linear-gradient(90deg,transparent,#071017bb 26% 74%,transparent);padding:0 24px 2px}
+#message{top:26%;font-size:clamp(18px,2.6vh,26px)}
+#warning{position:absolute;top:calc(3vh + 116px);left:50%;transform:translateX(-50%);font:bold 16px var(--sans);letter-spacing:.14em;white-space:pre;color:#ffcfaa;background:linear-gradient(90deg,transparent,#631610de 24% 76%,transparent);padding:4px 27px;border-bottom:1px solid #ff9661b5}
+#combo{position:absolute;right:calc(3vw + 3px);bottom:calc(7vh + 117px);text-align:right;font:700 14px var(--serif);letter-spacing:.12em;color:#eddfbd}
+#combo div{display:flex;gap:3px;margin-top:5px;transform:skew(-20deg);width:98px}
+#combo i{height:6px;flex:1;border:1px solid #e4d3ab9e;background:#060a10}
+#combo i.lit{background:var(--gold);box-shadow:0 0 8px #ffc36980}
+#combo i:last-child{flex:1.65}#combo i.lit:last-child,#combo i.lit:has(+ i:not(.lit)){opacity:calc(.35 + .65*var(--meter))}
+#combo.heavy{color:#ffba7e}#combo.heavy i.lit{background:#ff803e;box-shadow:0 0 10px #ff4500c9}
+@media(max-width:700px),(max-height:555px){
+ #warning{top:calc(3vh + 94px);font-size:13px;letter-spacing:0;padding:3px 11px}
+ #combo{bottom:calc(8vh + 90px);font-size:12px}
+ #combo div{width:80px}#boss{font-size:13px;letter-spacing:0}
+ .action-stats div,.action-report{font-size:12px}.action-stats b{font-size:16px}
+ #timebox{padding:0;min-width:98px}
+}
+@media(max-width:600px){#message{top:24%;white-space:normal;width:90%;font-size:16px}}
+@media(max-height:550px){#message{top:34%;font-size:16px}#combo{bottom:calc(8vh + 78px)}}

@@ -18,13 +18,13 @@ export function advanceAwakening(g){
   const u=g.ultimate;
   if(!u||g.time<u.next)return;
   const p=g.p,hero=g.heroIndex,spell=awakenings[hero];
-  u.next+=spell.interval;u.pulse++;
+  u.next+=spell.interval/g.castSpeed;u.pulse++;
   if(hero===1){
     const chain=[{x:p.x,y:p.y}],used=new Set();
     let e=g.boss?.hp>0?g.boss:g.target(p,720);
     while(e&&used.size<4){
       used.add(e);chain.push({x:e.x,y:e.y});
-      g.hurt(e,e.type===4?205:184,'awaken');
+      g.hurt(e,e.chief?205:184,'awaken');
       e=g.target(e,320,used);
     }
     if(used.size)g.emit('lightning',{path:chain});
@@ -39,10 +39,10 @@ export function advanceAwakening(g){
       if(d>r+e.r)continue;
       if(hero===0){
         if(rain.length<24||e.type===4)rain.push({x:e.x,y:e.y});
-        g.hurt(e,e.type===4?570:156,'awaken');
+        g.hurt(e,e.chief?570:156,'awaken');
       }else{
-        if(e.type!==4){e.pushX=850*(e.x-p.x)/d;e.pushY=850*(e.y-p.y)/d}
-        g.hurt(e,e.type===4?890:300,'awaken');
+        if(!e.chief){e.pushX=850*(e.x-p.x)/d;e.pushY=850*(e.y-p.y)/d}
+        g.hurt(e,e.chief?890:300,'awaken');
       }
     }
     if(hero===0)g.emit('swordRain',{rain});
