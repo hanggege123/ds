@@ -1,3 +1,4 @@
+import {initTraversal,rise,fall,clears} from './traversal.mjs';
 import {initAction,melee,strikeRoll,encounters,eliteAttack,resolveMark,isChief} from './action.mjs';
 import {initPack,collectGear} from './inventory.mjs';
 import {initFeedback,onSlay,onSeal,onAwakeHit,onDodge} from './feedback.mjs';
@@ -41,6 +42,7 @@ export class Run {
     const hp=this.hero.hp+this.stats.life;
     this.seed=seed>>>0; this.mode='play'; this.ticks=0; this.time=0; this.wave=0;
     this.p={x:0,y:0,hp,max:hp,vx:1,vy:0,dir:1,moving:false,shield:0,dash:0,cool:0};
+    initTraversal(this.p);this.strike=null;this.autoBasic=m.autoBasic!==false;this.attackBuffer=-1;this.vaults=0;
     this.level=1; this.xp=0; this.need=4; this.kills=0; this.seals=0; this.sealKills=0;
     this.skills={[this.hero.weapon]:1}; this.choices=[]; this.rerolls=2+this.stats.roll; this.enemies=[]; this.orbs=[];
     this.shots=[]; this.pools=[]; this.risks=[]; this.bolts=[]; this.events=[];
@@ -85,8 +87,8 @@ export class Run {
     if(this.mods.has('rain')&&this.time>=this.nextRain){
       this.nextRain+=7;
       const p=this.p;
-      this.risks.push({...pos(p),r:66,ttl:1.1,harm:15},
-        {...offset(p,Math.atan2(p.vy,p.vx),143),r:60,ttl:1.24,harm:15});
+      this.risks.push({...pos(p),kind:'rain',r:66,ttl:1.1,harm:15},
+        {...offset(p,Math.atan2(p.vy,p.vx),143),kind:'rain',r:60,ttl:1.24,harm:15});
     }
     if(this.time>=BOSS_AT&&!this.boss){
       this.spawn(4,-Math.PI/2,305); this.emit('boss');
@@ -130,7 +132,7 @@ export class Run {
     const n=Math.round(amount*this.power*ward*(crit?this.critPower:1)*(source==='seal'?sealMult:1)*(e.chief?1+this.stats.boss*.01:1));
     const effective=Math.min(e.hp,n);
     this.damageTotal+=effective;this.topHit=Math.max(this.topHit,n);if(crit)this.crits++;
-    e.hp-=n;e.flash=.085;this.emit('hit',{x:e.x,y:e.y,height:e.chief?94:38,n,source,crit,hot:this.active('fever')});
+    e.hp-=n;e.flash=.085;this.emit('hit',{x:e.x,y:e.y,height:e.chief?94:38+(e.lift||0),n,source,crit,hot:this.active('fever')});
     if(source==='awaken')onAwakeHit(this,effective,e.hp<=0);
     if(e.hp>0)return;
     if(!e.chief&&this.level>=AWAKEN_LEVEL&&this.energy<ENERGY){
@@ -273,12 +275,13 @@ export class Run {
     this.emit('seal',{points,kills});this.trail=[];
     onSeal(this,kills);
   }
-  move({x=0,y=0,dash=false}){
+  move({x=0,y=0,dash=false,jump=false}){
     const p=this.p, m=Math.hypot(x,y);
     p.cool=Math.max(0,p.cool-step);p.shield=Math.max(0,p.shield-step);
     if(m&&p.dash<=0){p.vx=x/m;p.vy=y/m;if(x)p.dir=Math.sign(x)}
+    rise(this,jump,step);
     if(dash&&p.cool<=0){
-      this.dodged=false;p.dash=.15;p.shield=Math.max(.28,p.shield);p.cool=this.dashTime;this.emit('dash',pos(p));
+      this.dodged=false;p.dash=.15;p.shield=Math.max(.28,p.shield);p.cool=this.dashTime;this.emit('dash',{...pos(p),z:p.z});
       if(this.hero.art===6){
         const path=[pos(p)],used=new Set();
         let t=this.boss?.hp>0&&near(this.boss,p,550)?this.boss:this.target(p,360);
@@ -290,10 +293,11 @@ export class Run {
       }
     }
     p.moving=!!m||p.dash>0;
-    if(!p.moving)return;
-    const ds=step*(p.dash>0?780:this.moveSpeed);
+    const ds=p.moving?step*(p.dash>0?780:this.moveSpeed*(p.grounded?1:1.18)):0;
+    if(p.grounded&&p.dash<=0)p.stride=p.moving?p.stride+ds/14:0;
     p.dash=Math.max(0,p.dash-step);
-    p.x+=p.vx*ds;p.y+=p.vy*ds;this.walk+=ds;
+    p.x+=p.vx*ds;p.y+=p.vy*ds;
+    fall(this,step);this.walk+=ds;
     if(this.walk>=STAMP){
       this.walk-=STAMP;this.trail.push(pos(p));this.emit('stamp',pos(p));
       if(this.trail.length===3)this.seal();
@@ -314,6 +318,8 @@ export class Run {
       let v=eliteAttack(this,e,d,step);
       if(e.rising>0)e.rising-=step;
       if(e.hold>0){v=0;e.hold-=step}
+      // Crows climb toward the player's last height, so camping is unsafe.
+      if(e.type===1)e.lift=(e.lift||0)+Math.max(-3,Math.min(3,p.z-(e.lift||0)));
       if(e.type===3){
         if(d<265)v=d<165?-35:0;
         e.cast-=step;
@@ -322,7 +328,7 @@ export class Run {
           const a=Math.atan2(p.y+85*p.vy*Number(p.moving)-e.y,p.x+85*p.vx*Number(p.moving)-e.x);
           this.emit('hex',{...pos(e),a});
           for(const angle of this.mods.has('barrage')?[a-.27,a,a+.27]:[a]){
-            this.bolts.push({...pos(e),dx:Math.cos(angle)*147,dy:Math.sin(angle)*147,ttl:3.6,red:false});
+            this.bolts.push({...pos(e),dx:Math.cos(angle)*147,dy:Math.sin(angle)*147,z:30,vz:(p.z-6)*147/Math.max(d,60),ttl:3.6,red:false});
           }
         }
       }
@@ -343,14 +349,15 @@ export class Run {
       const key=u+','+w;
       if(!grid.has(key))grid.set(key,[]);
       grid.get(key).push(e);
-      if(!(e.hold>0)&&near(p,e,e.r+10)){
+      if(!(e.hold>0)&&near(p,e,e.r+10)&&Math.abs(p.z-(e.lift||0))<(e.chief?65:41)){
         if(p.shield<=0&&!this.active('ward'))this.emit('clash',{...pos(e),a:Math.atan2(dy,dx)});
         this.damage(foes[e.type].harm);
       }
     }
     this.bolts=this.bolts.filter(b=>{
       b.ttl-=step;b.x+=b.dx*step;b.y+=b.dy*step;
-      if(near(p,b,18)){onDodge(this);this.damage(b.red?14:9);return false}
+      b.z=(b.z??20)+(b.vz||0)*step;
+      if(near(p,b,18)&&b.z+10>=p.z&&b.z-10<=p.z+73){onDodge(this);this.damage(b.red?14:9);return false}
       return b.ttl>0;
     });
     // New blasts caused by a counter during this loop start on the next frame.
@@ -359,7 +366,7 @@ export class Run {
     for(const r of risks){
       if(r.owner?.hp<=0)continue;
       r.total??=r.ttl;r.ttl-=step;if(r.ttl>1e-8){this.risks.push(r);continue}
-      if(resolveMark(this,r)){onDodge(this);this.damage(r.harm||24)}
+      if(resolveMark(this,r)&&!clears(this,r)){onDodge(this);this.damage(r.harm||24)}
     }
   }
   target(from,range,exclude){
@@ -372,7 +379,7 @@ export class Run {
     return result;
   }
   shoot(a,power,targets,source='sword'){
-    this.shots.push({...pos(this.p),a,source,power,travel:this.range*1.94,
+    this.shots.push({...pos(this.p),a,source,power,z:this.p.z,travel:this.range*1.94,
       hit:new Set(),left:targets+this.pierce});
   }
   attack(){
@@ -443,7 +450,7 @@ export class Run {
       }
     }
     this.shots=this.shots.filter(b=>{
-      const d=Math.min(b.travel,715*step);b.travel-=d;b.x+=Math.cos(b.a)*d;b.y+=Math.sin(b.a)*d;
+      const d=Math.min(b.travel,715*step);b.z=Math.max(0,(b.z||0)-step*570);b.travel-=d;b.x+=Math.cos(b.a)*d;b.y+=Math.sin(b.a)*d;
       for(const e of this.enemies){
         if(e.hp>0&&!b.hit.has(e.id)&&near(e,b,e.r+9)){
           this.hurt(e,b.power,b.source);b.hit.add(e.id);
@@ -537,7 +544,7 @@ export class Run {
     if(this.chain&&this.time>=this.chainEnd)this.chain=0;
     this.director();this.move(input);this.defend();
     if(input.awaken)beginAwakening(this);
-    advanceAwakening(this);melee(this);this.attack();this.chase();
+    advanceAwakening(this);melee(this,input.attack);this.attack();this.chase();
     this.enemies=this.enemies.filter(e=>e.hp>0);
     if(this.p.hp<=0){this.mode='lost';this.reason='灵脉耗尽'}
     else if(this.boss&&this.boss.hp<=0){this.mode='won';this.reason='魇王已封印'}

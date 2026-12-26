@@ -58,6 +58,10 @@ export class Sound {
       case 'lightning':this.tone(600,.19,.085,'sawtooth',.09);break;
       case 'damage':this.tone(138,.32,.3,'triangle',.15);break;
       case 'seal':this.tone(180,.4,.37,'sine',.25);this.tone(880,.42,.07);break;
+      case 'jump':this.tone(170,.13,.065,'triangle',2.85);break;
+      case 'doubleJump':this.tone(470,.22,.085,'triangle',2.25);this.tone(940,.2,.05,'sine',1.9,.055);break;
+      case 'vault':this.tone(790,.34,.095,'sine',1.92);break;
+      case 'land':this.tone(101,.115,.15,'triangle',.36);break;
       case 'dash':this.tone(155,.22,.16,'triangle',4);break;
       case 'xp':this.tone(905,.13,.07,'sine',1.22);break;
       case 'ambush':case 'boss':case 'fury':this.tone(92,1,.17,'sawtooth',.55);break;

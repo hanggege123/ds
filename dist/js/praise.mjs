@@ -56,6 +56,8 @@ export class Praise {
     switch(e.type){
       case 'castResult':
         title=e.kills?'觉醒 · '+e.kills+' 斩':'觉醒命中';detail=fmt(e.damage)+' 有效伤害';col=g.hero.hue;priority=4;life=1.85;break;
+      case 'vault':
+        title='凌空闪避';detail='越过地面攻击';col='#90ffe4';priority=2;life=.9;break;
       case 'perfect':
         title='精准闪避';detail='冲刺冷却 −'+e.refund.toFixed(1)+' 秒';col='#8decff';priority=3;life=1.35;break;
       case 'greatSeal':

@@ -60,7 +60,7 @@ export function profile(data={}){
   data=data||{};
   const m={version:4,
     best:Object.fromEntries(['chain','seal','awakening','damage'].map(k=>[k,num(data.best?.[k])])),
-    record:num(data.record),wins:num(data.wins),sound:data.sound!==false,
+    record:num(data.record),wins:num(data.wins),sound:data.sound!==false,autoBasic:data.autoBasic!==false,
     difficulty:[0,1,2,3].includes(data.difficulty)?data.difficulty:1,
     total:Math.max(num(data.total),num(data.record)),active:0,
     ranks:branches.map((_,i)=>num(data.ranks?.[i],3)),

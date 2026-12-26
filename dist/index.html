@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="ink.css">
 </head>
 <body>
-<canvas id="field" aria-label="夜巡司战场，方向键或拖动移动，空格冲刺" hidden></canvas>
+<canvas id="field" aria-label="夜巡司战场，方向键或拖动跑步，J 普攻，K 跳跃，空格冲刺，Q 觉醒" hidden></canvas>
 <main id="title">
   <div class="painting" role="img" aria-label="夜巡司，手持灵符的夜巡使与赤月下的魇王"></div>
   <div class="embers" aria-hidden="true"></div>
@@ -43,10 +43,15 @@
   <div id="message" hidden></div>
   <div id="brief"></div>
   <div id="stick" hidden><i></i></div>
+  <div id="air" hidden></div>
+  <div class="pad">
   <button id="awakening" aria-label="觉醒技能" disabled><b></b><span></span><small></small></button>
-  <div id="cutin" aria-live="polite" hidden></div>
+  <button id="jump" aria-label="跳跃" title="跳跃和二段跳 (K)" data-ico="jump"><span></span><small>K · 跳跃</small></button>
   <button id="dash" aria-label="冲刺" data-ico="wind"><span></span></button>
   <div id="dashcap">空格 · 冲刺</div>
+  <button id="attack" aria-label="普通攻击" title="长按连续普通攻击 (J)" data-ico="sword"><b>普攻</b><small>J · 连击</small></button>
+  </div>
+  <div id="cutin" aria-live="polite" hidden></div>
 </section>
 <nav id="system">
   <button class="round" id="guide" title="巡夜指南" aria-label="巡夜指南" data-ico="scroll"></button>

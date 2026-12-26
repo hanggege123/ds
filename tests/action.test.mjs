@@ -83,7 +83,7 @@ test('Critical multiplier is applied once and the damage report excludes overkil
 });
 test('The third melee strike cleaves enemies, pushes minions but leaves bosses anchored',()=>{
   const g=field(),b=g.spawn(4,0,95),e=g.spawn(2,.3,105);e.hp=2000;
-  for(let i=0;i<3;i++){g.time=i;melee(g)}
+  for(let i=0;i<3;i++){g.time=i;melee(g);g.time+=.16;melee(g)}
   assert.equal(g.swings,3);assert.ok(e.pushX>0);assert.equal(b.pushX,0);
   assert.deepEqual(g.events.filter(a=>a.type==='cleave').map(e=>e.heavy),[false,false,true]);
 });

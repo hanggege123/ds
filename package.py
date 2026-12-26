@@ -13,6 +13,7 @@ for mod,exports in [
     ('rules','difficulties,omens,rollOmens,lootTables,quality'),
     ('inventory','PACK_SIZE,initPack,collectGear,inspectPickup,decideGear,manageGear'),
     ('feedback','CHAIN_WINDOW,chainWindow,feats,initFeedback,onSlay,onSeal,onAwakeHit,onDodge'),
+    ('traversal','rooftops,roofAt,initTraversal,rise,fall,obstacleHeight,clears,poseIndex'),('district','paintDistrict'),
     ('action','MID_AT,isChief,contains,outline,initAction,strikeRoll,melee,encounters,eliteAttack,resolveMark'),('camera','Camera,placeLabel'),
     ('awakening','AWAKEN_LEVEL,ENERGY,awakenings,beginAwakening,advanceAwakening'),('icons','icon'),('audio','Sound'),('sim','Run,inside,dist,step'),('view','View,ready,portrait,battleArt'),('lobby','lobbyContent'),('praise','Praise,honors,nextGoal'),('packview','pickupView,packView'),('app','')
 ]:
@@ -22,7 +23,7 @@ for mod,exports in [
         code=code.replace("img.src='art/'+path+'.png'", "img.src=images[path]")
     prefix='const {'+exports+'}=' if exports else ''
     bundled.append(prefix+'(()=>{\n'+code+'\nreturn {'+exports+'};})();\n')
-images={n:embed(n+'.png') for n in ['cast','duo','rain','gear','arms','duel','fiends','city']}
+images={n:embed(n+'.png') for n in ['cast','duo','rain','gear','arms','duel','fiends','city','runlu','runshen','runyue','roofart']}
 script="'use strict';\nconst images="+json.dumps(images)+";\n"+"""
 const offlineCSS=document.createElement('style');
 offlineCSS.textContent='.monster{background-image:url('+images.cast+')}';
@@ -44,5 +45,5 @@ entry=root/'开始巡夜.html'
 entry.write_text(html,encoding='utf-8')
 paths=[root/'README.md',root/'package.py',dist/'index.html',dist/'ink.css']
 for group in [dist/'art',dist/'js',root/'tests']: paths.extend(sorted(group.glob('*.*')))
-with zipfile.ZipFile(dist/'Nightward-v0.7.zip','w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+with zipfile.ZipFile(dist/'Nightward-v0.8.zip','w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
     for path in paths: z.write(path, 'Nightward/'+path.relative_to(root).as_posix())

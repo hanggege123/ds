@@ -32,13 +32,31 @@ export function strikeRoll(g){
   g.critSeed=(Math.imul(g.critSeed,1664525)+1013904223)>>>0;
   return g.critSeed/4294967296<g.critChance;
 }
-export function melee(g){
-  if(g.time<g.nextSwing)return;
-  const p=g.p,t=g.target(p,120);if(!t)return;
-  const a=Math.atan2(t.y-p.y,t.x-p.x),dir=++g.swings%2?1:-1,heavy=g.swings%3===0;
-  g.nextSwing=g.time+(heavy?.86:.63)/g.attackSpeed;
-  const hit=terrain(p,{a,r:heavy?147:123,shape:'fan',arc:heavy?4.6:2.68,heavy,dir,hero:g.heroIndex});
+// J has a short input buffer. Both input paths commit the same attack once,
+// and damage is resolved at the active frame, not when a key first goes down.
+export function melee(g,pressed=false){
+  const p=g.p;
+  if(pressed)g.attackBuffer=g.time+.17;
+  if(g.strike&&!g.strike.hit&&g.time+1e-8>=g.strike.at){
+    g.strike.hit=true;connect(g,g.strike);
+  }
+  if(g.time+1e-8<g.nextSwing||p.dash>0)return;
+  const manual=g.attackBuffer>=g.time;
+  if(!manual&&(!g.autoBasic||!p.grounded))return;
+  const t=g.target(p,120);
+  if(!manual&&!t)return;
+  g.attackBuffer=-1;
+  const a=t?Math.atan2(t.y-p.y,t.x-p.x):Math.atan2(p.vy,p.vx);
+  const dir=++g.swings%2?1:-1,heavy=g.swings%3===0;
+  const speed=g.attackSpeed;
+  g.nextSwing=g.time+(heavy?.86:.63)/speed;
+  g.strike={a,dir,heavy,hit:false,at:g.time+(heavy?.14:.083)/speed,
+    follow:g.time+(heavy?.295:.195)/speed,end:g.time+(heavy?.48:.34)/speed};
   if(Math.abs(Math.cos(a))>.1)p.dir=Math.sign(Math.cos(a));
+}
+function connect(g,{a,dir,heavy}){
+  const p=g.p;
+  const hit=terrain(p,{a,r:heavy?147:123,shape:'fan',arc:heavy?4.6:2.68,heavy,dir,hero:g.heroIndex,z:p.z});
   g.emit('cleave',hit);
   for(const e of g.enemies){
     if(e.hp<=0||!contains(hit,e))continue;
