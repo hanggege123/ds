@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>夜巡司 · 百鬼封街</title>
+<meta name="theme-color" content="#171a1c">
+<link rel="icon" href="art/seal.svg"><link rel="preload" as="image" href="art/night.png">
+<link rel="stylesheet" href="ink.css">
+</head>
+<body>
+<canvas id="field" aria-label="夜巡司战场，方向键或拖动移动，空格冲刺" hidden></canvas>
+<main id="title">
+  <div class="painting" role="img" aria-label="夜巡司，手持灵符的夜巡使与赤月下的魇王"></div>
+  <div class="embers" aria-hidden="true"></div>
+  <section class="menu">
+    <h1><span class="sr">夜巡司</span><i></i>百鬼封街<i></i></h1>
+    <button id="play" class="brush" autofocus data-ico="sword">开始巡夜</button>
+    <div class="menu-links">
+      <button id="talents" data-ico="tree">天赋树</button><b></b><button id="vault" data-ico="case">装备库</button><b></b><button id="codex" data-ico="book">图鉴</button>
+    </div>
+  </section>
+  <div id="record" hidden></div>
+<div id="saveWarning" hidden>本机无法保存，进度仅在本页有效</div></main>
+<section id="hud" hidden>
+  <div id="bars">
+    <div id="portrait"></div>
+    <div class="gauges">
+      <div class="stats"><b id="lv"></b><span id="vital"></span></div>
+      <div class="gauge"><i id="hp"></i></div>
+      <div class="gauge exp"><i id="xp"></i></div>
+    </div>
+  </div>
+  <div id="timebox"><small id="period"></small><strong id="time"></strong></div>
+  <div id="kills" data-ico="skull"><span></span></div>
+  <div id="chain" hidden><div><b>0</b><em>连斩</em></div><span><i></i></span><small></small></div>
+  <div id="commend" role="status" hidden></div>
+  <div id="burst" hidden></div>
+  <div id="boss" hidden><b>魇 王</b><div class="gauge"><i></i></div></div>
+  <button id="satchel" data-ico="case" title="随身包裹 (B)" aria-label="随身包裹"><span>包裹</span><b>0/4</b><kbd>B</kbd></button>
+  <div id="loadout"></div><div id="runLoot"></div><div id="found" hidden></div>
+  <div id="message" hidden></div>
+  <div id="brief"></div>
+  <div id="stick" hidden><i></i></div>
+  <button id="awakening" aria-label="觉醒技能" disabled><b></b><span></span><small></small></button>
+  <div id="cutin" aria-live="polite" hidden></div>
+  <button id="dash" aria-label="冲刺" data-ico="wind"><span></span></button>
+  <div id="dashcap">空格 · 冲刺</div>
+</section>
+<nav id="system">
+  <button class="round" id="guide" title="巡夜指南" aria-label="巡夜指南" data-ico="scroll"></button>
+  <button id="sound" aria-label="音效" class="round"></button>
+  <button id="full" aria-label="全屏" data-ico="full" class="round" title="全屏"></button>
+  <button id="pause" aria-label="暂停" title="暂停 (Esc)" data-ico="pause" class="round" hidden></button>
+</nav>
+<div id="overlay" hidden>
+  <section id="card" role="dialog" aria-modal="true" aria-labelledby="heading"></section>
+</div>
+<script type="module" src="js/app.mjs"></script>
+</body></html>
